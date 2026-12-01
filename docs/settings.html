@@ -62,66 +62,85 @@
 import { KEYS, TASKS, PROVIDERS, setConn, getConn, gh, readRepoFile, writeRepoFile, saveSecret, listSecretNames, deleteSecret, runAgent } from "./shared.js";
 const $ = (id) => document.getElementById(id);
 const say = (id, t, ok = true) => { $(id).textContent = t; $(id).style.color = ok ? "#8fa3b3" : "#e74c3c"; };
+const attrs = 'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"';
 
-// Prefill repo from the Pages URL (https://owner.github.io/repo/).
+// ---- Connection (Step 1) ----
 const c0 = getConn();
 const guess = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] + "/" + (location.pathname.split("/")[1] || "") : "";
 $("repo").value = c0.repo || guess;
 $("token").value = c0.token || "";
 $("dash").href = "index.html";
 
-$("saveConn").onclick = () => { setConn({ repo: $("repo").value.trim(), token: $("token").value.trim() }); say("connMsg", "Saved in this browser."); renderKeys(); loadModels(); };
+// ---- Keys (Step 2): built ONCE so typing is never interrupted by a re-render ----
+const keysBox = $("keys");
+for (const [group, items] of Object.entries(KEYS)) {
+  const h = document.createElement("h3"); h.textContent = group; keysBox.appendChild(h);
+  for (const [name, label] of items) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `<label>${label} <span class="st" data-badge="${name}">not set</span></label>
+      <div class="row"><input type="password" ${attrs} data-k="${name}" placeholder="${name}">
+      <div style="display:flex;gap:6px"><button data-save="${name}">Save</button><button class="danger" data-del="${name}" hidden>Del</button></div></div>`;
+    keysBox.appendChild(wrap);
+  }
+}
+keysBox.addEventListener("click", async (e) => {
+  const save = e.target.dataset.save, del = e.target.dataset.del;
+  if (!save && !del) return;
+  try {
+    if (save) {
+      const input = keysBox.querySelector(`input[data-k="${save}"]`);
+      const v = input.value.trim();
+      if (!v) throw new Error("value khali hai");
+      await saveSecret(save, v);
+      input.value = "";
+      say("connMsg", `${save} saved.`);
+    }
+    if (del) await deleteSecret(del);
+    await refreshBadges();
+  } catch (err) { alert(err.message); }
+});
+
+async function refreshBadges() {
+  let set = [];
+  try { set = await listSecretNames(); } catch {}
+  keysBox.querySelectorAll("[data-badge]").forEach((b) => {
+    const on = set.includes(b.dataset.badge);
+    b.textContent = on ? "set ✓" : "not set";
+    b.classList.toggle("on", on);
+    keysBox.querySelector(`[data-del="${b.dataset.badge}"]`).hidden = !on;
+  });
+}
+
+// ---- Connection buttons ----
+$("saveConn").onclick = async () => { setConn({ repo: $("repo").value.trim(), token: $("token").value.trim() }); say("connMsg", "Saved in this browser."); await refreshBadges(); await loadModels(); };
 $("testConn").onclick = async () => {
   setConn({ repo: $("repo").value.trim(), token: $("token").value.trim() });
-  try { const r = await gh(""); say("connMsg", "Connected: " + r.full_name); renderKeys(); loadModels(); }
+  try { const r = await gh(""); say("connMsg", "Connected: " + r.full_name); await refreshBadges(); await loadModels(); }
   catch (e) { say("connMsg", "Failed: " + e.message, false); }
 };
 
-async function renderKeys() {
-  const box = $("keys"); box.innerHTML = "";
-  let set = [];
-  try { set = await listSecretNames(); } catch {}
-  for (const [group, items] of Object.entries(KEYS)) {
-    const h = document.createElement("h3"); h.textContent = group; box.appendChild(h);
-    for (const [name, label] of items) {
-      const on = set.includes(name);
-      const wrap = document.createElement("div");
-      wrap.innerHTML = `<label>${label} <span class="st ${on ? "on" : ""}">${on ? "set ✓" : "not set"}</span></label>
-        <div class="row"><input type="password" data-k="${name}" placeholder="${name}">
-        <div style="display:flex;gap:6px"><button data-save="${name}">Save</button>${on ? `<button class="danger" data-del="${name}">Del</button>` : ""}</div></div>`;
-      box.appendChild(wrap);
-    }
-  }
-  box.onclick = async (e) => {
-    const save = e.target.dataset.save, del = e.target.dataset.del;
-    try {
-      if (save) {
-        const v = box.querySelector(`input[data-k="${save}"]`).value.trim();
-        if (!v) throw new Error("value khali hai");
-        await saveSecret(save, v);
-      }
-      if (del) await deleteSecret(del);
-      renderKeys();
-    } catch (err) { alert(err.message); }
-  };
+// ---- Models + brand (Step 3): rows built once, values filled on load ----
+const modelsBox = $("models");
+for (const t of TASKS) {
+  const div = document.createElement("div"); div.className = "mrow";
+  div.innerHTML = `<div class="lbl">${t}</div>
+    <select data-p="${t}">${PROVIDERS.map((p) => `<option>${p}</option>`).join("")}</select>
+    <input data-m="${t}" ${attrs}>`;
+  modelsBox.appendChild(div);
 }
-
 let cfgSha = null, cfgObj = null;
 async function loadModels() {
   try {
     const f = await readRepoFile("config.json");
     cfgSha = f.sha; cfgObj = JSON.parse(f.text);
   } catch (e) { return say("modelMsg", "config.json load nahi hua: " + e.message, false); }
-  const box = $("models"); box.innerHTML = "";
   for (const t of TASKS) {
     const m = cfgObj.models[t] || { provider: "openai", model: "" };
-    const div = document.createElement("div"); div.className = "mrow";
-    div.innerHTML = `<div class="lbl">${t}</div>
-      <select data-p="${t}">${PROVIDERS.map((p) => `<option ${p === m.provider ? "selected" : ""}>${p}</option>`).join("")}</select>
-      <input data-m="${t}" value="${m.model}">`;
-    box.appendChild(div);
+    modelsBox.querySelector(`select[data-p="${t}"]`).value = m.provider;
+    modelsBox.querySelector(`input[data-m="${t}"]`).value = m.model;
   }
   $("facts").value = (cfgObj.brand.facts || []).join("\n");
+  say("modelMsg", "Config load ho gaya.");
 }
 $("loadModels").onclick = loadModels;
 
@@ -129,7 +148,7 @@ $("saveModels").onclick = async () => {
   try {
     if (!cfgObj) await loadModels();
     for (const t of TASKS) {
-      cfgObj.models[t] = { provider: document.querySelector(`select[data-p="${t}"]`).value, model: document.querySelector(`input[data-m="${t}"]`).value.trim() };
+      cfgObj.models[t] = { provider: modelsBox.querySelector(`select[data-p="${t}"]`).value, model: modelsBox.querySelector(`input[data-m="${t}"]`).value.trim() };
     }
     cfgObj.brand.facts = $("facts").value.split("\n").map((x) => x.trim()).filter(Boolean);
     const res = await writeRepoFile("config.json", JSON.stringify(cfgObj, null, 2) + "\n", cfgSha, "settings: update models and brand facts");
@@ -138,10 +157,12 @@ $("saveModels").onclick = async () => {
   } catch (e) { say("modelMsg", "Failed: " + e.message, false); }
 };
 
+// ---- Run buttons (Step 4) ----
 document.querySelectorAll("[data-cmd]").forEach((b) => b.onclick = async () => {
   try { await runAgent(b.dataset.cmd); say("runMsg", `"${b.dataset.cmd}" start ho gaya. GitHub Actions tab mein dekho.`); }
   catch (e) { say("runMsg", "Failed: " + e.message, false); }
 });
 
-renderKeys(); loadModels();
+refreshBadges();
+loadModels();
 </script></body></html>
