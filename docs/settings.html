@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vypo Agent: Settings</title>
+<style>
+  :root{--p:#1abc9c;--bg:#0f1b24;--card:#16293a;--line:#24405a;--t:#ecf0f1;--m:#8fa3b3;--w:#f39c12;--ok:#27ae60}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--t);padding:14px 14px 60px}
+  h1{font-size:18px;margin:4px 0 12px} h1 span{color:var(--p)} a{color:var(--p)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+  h2{font-size:14px;margin:0 0 10px} h3{font-size:12px;color:var(--m);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px}
+  label{display:block;font-size:12px;color:var(--m);margin:8px 0 4px}
+  input,select,textarea{width:100%;background:#0b1620;color:var(--t);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
+  textarea{min-height:90px}
+  .row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+  button{background:var(--p);color:#06201b;border:0;border-radius:10px;padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer}
+  button.ghost{background:transparent;color:var(--p);border:1px solid var(--line)} button.danger{background:transparent;color:#e74c3c;border:1px solid #5a2a2a}
+  .st{font-size:11px;padding:3px 8px;border-radius:999px;background:#0b1620;color:var(--m);white-space:nowrap;margin-bottom:10px;display:inline-block}
+  .st.on{color:var(--ok)} .msg{font-size:12px;margin-top:8px;color:var(--m);min-height:16px}
+  .warn{border:1px dashed var(--w);border-radius:10px;padding:10px;font-size:12px;color:#f5d28a;margin-bottom:10px;line-height:1.5}
+  .mrow{display:grid;grid-template-columns:84px 1fr 1.5fr;gap:6px;align-items:center;margin-bottom:8px}
+  .mrow .lbl{font-size:12px;color:var(--m)}
+  @media (max-width:520px){.mrow{grid-template-columns:1fr}.mrow .lbl{font-weight:600;color:var(--t);margin-top:6px}}
+</style></head><body>
+<h1>Vypo <span>Reel Agent</span> · Settings</h1>
+
+<section>
+  <h2>1. GitHub connection</h2>
+  <div class="warn">Token sirf is browser mein save hoga (localStorage). Repo mein kabhi nahi jayega. Fine-grained token banao jisme is repo ke liye <b>Actions: write, Secrets: write, Contents: write, Metadata: read</b> ho.</div>
+  <label>Repo (owner/name)</label><input id="repo" placeholder="username/vypo-reel">
+  <label>Fine-grained token</label><input id="token" type="password" placeholder="github_pat_...">
+  <div style="margin-top:10px;display:flex;gap:8px"><button id="saveConn">Save</button><button class="ghost" id="testConn">Test</button></div>
+  <div class="msg" id="connMsg"></div>
+</section>
+
+<section>
+  <h2>2. API keys</h2>
+  <div class="msg" style="margin:0 0 8px">Key ek baar save karne ke baad dikhai nahi deti, sirf "set" dikhta hai. Naya value daalo aur save karo to purani badal jayegi. Keys GitHub Secrets mein encrypted jaati hain.</div>
+  <div id="keys"></div>
+</section>
+
+<section>
+  <h2>3. Models aur brand</h2>
+  <div class="msg" style="margin:0 0 8px">Har kaam ka provider aur model chuno. Model naam providers badalte rehte hain, to unki docs se confirm karna.</div>
+  <div id="models"></div>
+  <h3>Vypo facts (sirf inhi ko AI claim kar sakta hai)</h3>
+  <textarea id="facts" placeholder="ek line mein ek fact"></textarea>
+  <div style="margin-top:10px;display:flex;gap:8px"><button id="saveModels">Config save karo</button><button class="ghost" id="loadModels">Reload</button></div>
+  <div class="msg" id="modelMsg"></div>
+</section>
+
+<section>
+  <h2>4. Chalao</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="ghost" data-cmd="plan">Plan (sirf script)</button>
+    <button data-cmd="run">Daily run</button>
+    <button class="ghost" data-cmd="tick">Tick</button>
+  </div>
+  <div class="msg" id="runMsg"></div>
+  <p class="msg">Run ke results <a id="dash" href="index.html">dashboard</a> par dikhenge (1-2 min baad).</p>
+</section>
+
+<script type="module">
+import { KEYS, TASKS, PROVIDERS, setConn, getConn, gh, readRepoFile, writeRepoFile, saveSecret, listSecretNames, deleteSecret, runAgent } from "./shared.js";
+const $ = (id) => document.getElementById(id);
+const say = (id, t, ok = true) => { $(id).textContent = t; $(id).style.color = ok ? "#8fa3b3" : "#e74c3c"; };
+
+// Prefill repo from the Pages URL (https://owner.github.io/repo/).
+const c0 = getConn();
+const guess = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] + "/" + (location.pathname.split("/")[1] || "") : "";
+$("repo").value = c0.repo || guess;
+$("token").value = c0.token || "";
+$("dash").href = "index.html";
+
+$("saveConn").onclick = () => { setConn({ repo: $("repo").value.trim(), token: $("token").value.trim() }); say("connMsg", "Saved in this browser."); renderKeys(); loadModels(); };
+$("testConn").onclick = async () => {
+  setConn({ repo: $("repo").value.trim(), token: $("token").value.trim() });
+  try { const r = await gh(""); say("connMsg", "Connected: " + r.full_name); renderKeys(); loadModels(); }
+  catch (e) { say("connMsg", "Failed: " + e.message, false); }
+};
+
+async function renderKeys() {
+  const box = $("keys"); box.innerHTML = "";
+  let set = [];
+  try { set = await listSecretNames(); } catch {}
+  for (const [group, items] of Object.entries(KEYS)) {
+    const h = document.createElement("h3"); h.textContent = group; box.appendChild(h);
+    for (const [name, label] of items) {
+      const on = set.includes(name);
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `<label>${label} <span class="st ${on ? "on" : ""}">${on ? "set ✓" : "not set"}</span></label>
+        <div class="row"><input type="password" data-k="${name}" placeholder="${name}">
+        <div style="display:flex;gap:6px"><button data-save="${name}">Save</button>${on ? `<button class="danger" data-del="${name}">Del</button>` : ""}</div></div>`;
+      box.appendChild(wrap);
+    }
+  }
+  box.onclick = async (e) => {
+    const save = e.target.dataset.save, del = e.target.dataset.del;
+    try {
+      if (save) {
+        const v = box.querySelector(`input[data-k="${save}"]`).value.trim();
+        if (!v) throw new Error("value khali hai");
+        await saveSecret(save, v);
+      }
+      if (del) await deleteSecret(del);
+      renderKeys();
+    } catch (err) { alert(err.message); }
+  };
+}
+
+let cfgSha = null, cfgObj = null;
+async function loadModels() {
+  try {
+    const f = await readRepoFile("config.json");
+    cfgSha = f.sha; cfgObj = JSON.parse(f.text);
+  } catch (e) { return say("modelMsg", "config.json load nahi hua: " + e.message, false); }
+  const box = $("models"); box.innerHTML = "";
+  for (const t of TASKS) {
+    const m = cfgObj.models[t] || { provider: "openai", model: "" };
+    const div = document.createElement("div"); div.className = "mrow";
+    div.innerHTML = `<div class="lbl">${t}</div>
+      <select data-p="${t}">${PROVIDERS.map((p) => `<option ${p === m.provider ? "selected" : ""}>${p}</option>`).join("")}</select>
+      <input data-m="${t}" value="${m.model}">`;
+    box.appendChild(div);
+  }
+  $("facts").value = (cfgObj.brand.facts || []).join("\n");
+}
+$("loadModels").onclick = loadModels;
+
+$("saveModels").onclick = async () => {
+  try {
+    if (!cfgObj) await loadModels();
+    for (const t of TASKS) {
+      cfgObj.models[t] = { provider: document.querySelector(`select[data-p="${t}"]`).value, model: document.querySelector(`input[data-m="${t}"]`).value.trim() };
+    }
+    cfgObj.brand.facts = $("facts").value.split("\n").map((x) => x.trim()).filter(Boolean);
+    const res = await writeRepoFile("config.json", JSON.stringify(cfgObj, null, 2) + "\n", cfgSha, "settings: update models and brand facts");
+    cfgSha = res.content.sha;
+    say("modelMsg", "Saved. Agli run se lagu.");
+  } catch (e) { say("modelMsg", "Failed: " + e.message, false); }
+};
+
+document.querySelectorAll("[data-cmd]").forEach((b) => b.onclick = async () => {
+  try { await runAgent(b.dataset.cmd); say("runMsg", `"${b.dataset.cmd}" start ho gaya. GitHub Actions tab mein dekho.`); }
+  catch (e) { say("runMsg", "Failed: " + e.message, false); }
+});
+
+renderKeys(); loadModels();
+</script></body></html>

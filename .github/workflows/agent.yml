@@ -1,0 +1,73 @@
+name: vypo-reel
+
+on:
+  schedule:
+    - cron: "30 0 * * *"    # 06:00 IST: daily run (plan -> render -> ask Telegram)
+    - cron: "*/30 * * * *"  # every 30 min: tick (approvals, publish, replies, analytics)
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "run | plan | tick"
+        required: true
+        default: tick
+        type: choice
+        options: [run, plan, tick]
+
+permissions:
+  contents: write   # commit data/ and docs/status.json back to the repo
+
+concurrency:
+  group: vypo-agent
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+      BRAVE_SEARCH_KEY: ${{ secrets.BRAVE_SEARCH_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install voice and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng fonts-noto-core
+
+      - name: Pick command
+        id: cmd
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "30 0 * * *" ]; then echo "c=run" >> $GITHUB_OUTPUT; else echo "c=tick" >> $GITHUB_OUTPUT; fi
+          else
+            echo "c=${{ github.event.inputs.command }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run agent
+        run: node src/agent.mjs ${{ steps.cmd.outputs.c }}
+
+      - name: Save state and dashboard
+        run: |
+          git config user.name "vypo-agent"
+          git config user.email "agent@users.noreply.github.com"
+          rm -rf data/tmp
+          git add -f data docs
+          git diff --cached --quiet || git commit -m "agent: ${{ steps.cmd.outputs.c }} $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

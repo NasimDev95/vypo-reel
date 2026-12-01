@@ -1,0 +1,48 @@
+{
+  "brand": {
+    "name": "Vypo",
+    "language": "Hinglish",
+    "niche": "Indian dukaan aur MSME owners ke liye business tips: udhaar, billing, stock, GST. Vypo ERP ko kahani ke through dikhana.",
+    "audience": "chote dukandar, distributor, shop owners (25-55, Hindi/Hinglish)",
+    "cta": "Vypo free mein try karein, link bio mein",
+    "facts": [
+      "Vypo ek AI-powered ERP hai jo chote businesses ke liye bana hai",
+      "Inventory, sales, invoices, CRM, GST, expenses aur udhaar ka hisaab ek jagah",
+      "Mobile-first, Android app bhi hai"
+    ],
+    "forbiddenClaims": ["pricing", "coupon", "real company names", "guaranteed profit", "government approval"]
+  },
+  "research": {
+    "mode": "api",
+    "channels": [],
+    "searches": ["udhaar kaise likhe dukan", "shop owner billing tips", "GST invoice galti", "small business stock management"],
+    "lastN": 25,
+    "outlierMultiple": 3,
+    "maxSeconds": 60
+  },
+  "script": { "targetSeconds": 50, "minWords": 120, "maxWords": 170, "maxRewrites": 2 },
+  "styles": [
+    { "name": "dark-teal", "bg": "0x0f1b24", "fg": "white", "accent": "0x1abc9c" },
+    { "name": "light-clean", "bg": "0xf4f9f8", "fg": "0x2c3e50", "accent": "0x1abc9c" }
+  ],
+  "video": { "width": 1080, "height": 1920, "fontFile": "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", "tts": "espeak", "ttsVoice": "hi" },
+  "publish": {
+    "platforms": ["youtube", "instagram"],
+    "postTime": "19:00",
+    "timezone": "Asia/Kolkata",
+    "notBefore": "2026-12-12",
+    "madeForKids": false,
+    "requireApproval": true
+  },
+  "reply": { "draftOnly": true, "keyword": "VYPO", "guideLink": "" },
+  "analytics": { "checkAfterDays": 3, "hitMultiple": 3, "flopMultiple": 0.5 },
+  "models": {
+    "hooks":     { "provider": "nvidia",     "model": "meta/llama-3.1-70b-instruct" },
+    "strategy":  { "provider": "nvidia",     "model": "meta/llama-3.1-70b-instruct" },
+    "script":    { "provider": "openrouter", "model": "meta-llama/llama-3.3-70b-instruct" },
+    "factcheck": { "provider": "grok",       "model": "grok-4.3" },
+    "caption":   { "provider": "google",     "model": "gemini-2.5-flash" },
+    "reply":     { "provider": "nvidia",     "model": "meta/llama-3.1-70b-instruct" },
+    "lesson":    { "provider": "openai",     "model": "gpt-4o-mini" }
+  }
+}

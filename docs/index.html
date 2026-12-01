@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vypo Reel: Live Status</title>
+<style>
+  :root {
+    --primary: #1abc9c; --secondary: #2c3e50; --accent: #e74c3c;
+    --success: #27ae60; --warning: #f39c12; --bg: #0f1b24; --card: #16293a;
+    --text: #ecf0f1; --muted: #8fa3b3; --line: #24405a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: radial-gradient(circle at top, #173246, var(--bg)); color: var(--text); min-height: 100vh; padding: 16px 14px 40px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  h1 { font-size: 18px; } h1 span { color: var(--primary); }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1f3a4f; color: var(--muted); }
+  .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); margin-right: 6px; animation: blink 1.4s infinite; }
+  @keyframes blink { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+
+  .hero { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 30%, rgba(26,188,156,.12) 50%, transparent 70%); transform: translateX(-100%); animation: sweep 4s infinite; }
+  @keyframes sweep { to { transform: translateX(100%); } }
+  .hero small { color: var(--muted); font-size: 12px; }
+  .hero h2 { font-size: 16px; margin: 4px 0 10px; }
+  .progress { height: 10px; background: #0b1620; border-radius: 999px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), #5dd8c3); border-radius: 999px; transition: width 1.2s ease; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: #0f2131; border-radius: 12px; padding: 10px; text-align: center; }
+  .stat b { font-size: 20px; color: var(--primary); display: block; }
+  .stat span { font-size: 11px; color: var(--muted); }
+
+  .approval { border: 1.5px dashed var(--warning); background: rgba(243,156,18,.08); border-radius: 14px; padding: 14px; margin-bottom: 14px; animation: glow 2.2s infinite; }
+  @keyframes glow { 0%,100% { box-shadow: 0 0 0 rgba(243,156,18,0); } 50% { box-shadow: 0 0 22px rgba(243,156,18,.35); } }
+  .approval h3 { font-size: 14px; color: var(--warning); margin-bottom: 6px; }
+  .approval p { font-size: 13px; color: var(--text); line-height: 1.5; }
+  .approval .note { font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+  .flow { position: relative; padding-left: 26px; }
+  .flow::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  .flow::after { content: ""; position: absolute; left: 9px; top: 6px; width: 2px; height: var(--fill, 0%); background: linear-gradient(var(--primary), var(--success)); transition: height 1.4s ease; }
+  .stage { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; opacity: 0; transform: translateX(-12px); animation: enter .5s forwards; }
+  @keyframes enter { to { opacity: 1; transform: none; } }
+  .stage::before { content: ""; position: absolute; left: -22px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: #0b1620; border: 2px solid var(--line); }
+  .stage.done::before { background: var(--success); border-color: var(--success); }
+  .stage.running::before { background: var(--primary); border-color: var(--primary); animation: ring 1.2s infinite; }
+  .stage.waiting::before { background: var(--warning); border-color: var(--warning); animation: ring 1.2s infinite; }
+  .stage.failed::before { background: var(--accent); border-color: var(--accent); }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(26,188,156,.6); } 100% { box-shadow: 0 0 0 12px rgba(26,188,156,0); } }
+  .stage .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .stage h4 { font-size: 14px; }
+  .stage .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #0b1620; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .stage.done .tag { color: var(--success); } .stage.running .tag { color: var(--primary); }
+  .stage.waiting .tag { color: var(--warning); } .stage.failed .tag { color: var(--accent); }
+  .stage .detail { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stage.running .bar { margin-top: 8px; height: 4px; background: #0b1620; border-radius: 4px; overflow: hidden; }
+  .stage.running .bar::after { content: ""; display: block; height: 100%; width: 40%; background: var(--primary); border-radius: 4px; animation: slide 1.1s linear infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+  h3.sec { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 18px 0 8px; }
+  .log { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; line-height: 1.7; max-height: 220px; overflow: auto; }
+  .log div { color: var(--muted); } .log div b { color: var(--primary); font-weight: 500; }
+  .posted { display: grid; gap: 8px; }
+  .post { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+  .post small { color: var(--muted); display: block; margin-top: 2px; font-size: 11px; }
+  .badge { align-self: start; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(39,174,96,.15); color: var(--success); white-space: nowrap; }
+  .badge.sched { background: rgba(26,188,156,.15); color: var(--primary); }
+  footer { margin-top: 22px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.6; }
+  .demo { font-size: 11px; color: var(--warning); text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vypo <span>Reel Agent</span></h1>
+  <span class="pill"><span class="pulse-dot" id="dot"></span><span id="live">Live</span></span>&nbsp;<a href="settings.html" style="font-size:12px;color:#1abc9c">Settings</a>
+</header>
+
+<section class="hero">
+  <small id="runMeta">Run: 2026-12-01 · Episode e01</small>
+  <h2 id="topic">Loading...</h2>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="stats">
+    <div class="stat"><b id="sDone">0</b><span>Steps done</span></div>
+    <div class="stat"><b id="sPosted">0</b><span>Posted</span></div>
+    <div class="stat"><b id="sReach">-</b><span>Normal se (avg)</span></div>
+  </div>
+</section>
+
+<section class="approval" id="approvalBox" hidden>
+  <h3>⏳ Tumhari approval chahiye</h3>
+  <p id="approvalText"></p>
+  <p class="note">Approve ya reject sirf Telegram se hoga. Is dashboard se koi post publish nahi hoti.</p>
+</section>
+
+<h3 class="sec">Pipeline</h3>
+<section class="flow" id="flow"></section>
+
+<h3 class="sec">Live log</h3>
+<section class="log" id="log"></section>
+
+<h3 class="sec">Posted</h3>
+<section class="posted" id="posted"></section>
+
+<div class="demo" id="demoNote">Demo data dikh raha hai. Asli pipeline status.json likhega.</div>
+<footer>
+  Read-only dashboard · GitHub Pages par host · Approval Telegram se<br>
+  Har 60 second mein status refresh hota hai
+</footer>
+
+<script>
+const SAMPLE = {
+  run: { date: "2026-12-01", episode: "2026-12-01", topic: "Udhaar ka hisaab kaun rakhta hai?", status: "waiting" },
+  stages: [
+    { id: "research", label: "Research", state: "done", detail: "12 outliers" },
+    { id: "hooks", label: "Hooks", state: "done", detail: "+4 hooks" },
+    { id: "strategy", label: "Strategy", state: "done", detail: "Topic chuna" },
+    { id: "script", label: "Script", state: "done", detail: "13 lines" },
+    { id: "factcheck", label: "Fact check", state: "done", detail: "pass" },
+    { id: "style", label: "Style", state: "done", detail: "dark-teal" },
+    { id: "caption", label: "Caption", state: "done", detail: "title + tags" },
+    { id: "render", label: "Render", state: "done", detail: "1080x1920" },
+    { id: "approval", label: "Approval (Telegram)", state: "waiting", detail: "Tumhara jawab ka wait" },
+    { id: "publish", label: "Publish", state: "pending", detail: "approve hone ke baad" },
+    { id: "reply", label: "Reply", state: "pending", detail: "draft mode" },
+    { id: "analytics", label: "Analytics", state: "pending", detail: "Day +3" }
+  ],
+  approval: "Aaj ka reel ready hai. Telegram pe approve karo.",
+  log: ["06:00 research: 12 outliers", "06:14 factcheck: passed", "06:31 render: 1080x1920", "06:32 approval: sent"],
+  posted: [{ title: "Hisaab kitaab ka asli dushman", state: "live", reach: "1.8x normal", date: "28 Nov" }]
+};
+
+const ICON = { done: "✓ done", running: "● running", waiting: "⏳ waiting", failed: "✕ failed", pending: "○ pending" };
+
+function render(d) {
+  document.getElementById("runMeta").textContent = `Run: ${d.run.date} · Episode ${d.run.episode}`;
+  document.getElementById("topic").textContent = d.run.topic;
+  const done = d.stages.filter(s => s.state === "done").length;
+  const pct = Math.round((done / d.stages.length) * 100);
+  document.getElementById("bar").style.width = pct + "%";
+  document.getElementById("sDone").textContent = done + "/" + d.stages.length;
+  document.getElementById("sPosted").textContent = d.posted.filter(p => p.state === "live").length;
+  const mults = d.posted.map((p) => parseFloat(p.reach)).filter((x) => !isNaN(x));
+  document.getElementById("sReach").textContent = mults.length ? (mults.reduce((a, b) => a + b, 0) / mults.length).toFixed(1) + "x" : "-";
+
+  const ab = document.getElementById("approvalBox");
+  const waiting = d.stages.some(s => s.id === "approval" && s.state === "waiting");
+  ab.hidden = !waiting;
+  document.getElementById("approvalText").textContent = d.approval || "";
+
+  const flow = document.getElementById("flow");
+  flow.innerHTML = "";
+  d.stages.forEach((s, i) => {
+    const el = document.createElement("div");
+    el.className = "stage " + s.state;
+    el.style.animationDelay = (i * 0.06) + "s";
+    el.innerHTML = `<div class="top"><h4>${s.label}</h4><span class="tag">${ICON[s.state] || s.state}</span></div>
+      <div class="detail">${s.detail || ""}</div>${s.state === "running" ? '<div class="bar"></div>' : ""}`;
+    flow.appendChild(el);
+  });
+  const lastDone = d.stages.reduce((acc, s, i) => s.state === "done" ? i : acc, -1);
+  flow.style.setProperty("--fill", ((lastDone + 1) / d.stages.length * 100) + "%");
+
+  document.getElementById("log").innerHTML = d.log.map(l => `<div>${l}</div>`).join("");
+  document.getElementById("posted").innerHTML = d.posted.map(p => `
+    <div class="post"><div>${p.title}<small>${p.date} · ${p.reach}</small></div>
+    <span class="badge ${p.state === "sched" ? "sched" : ""}">${p.state === "sched" ? "Scheduled" : "Live"}</span></div>`).join("");
+}
+
+async function load() {
+  try {
+    const r = await fetch("status.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+    document.getElementById("demoNote").hidden = true;
+    document.getElementById("live").textContent = "Live";
+  } catch (e) {
+    render(SAMPLE);
+    document.getElementById("live").textContent = "Demo";
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

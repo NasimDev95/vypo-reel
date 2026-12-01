@@ -1,0 +1,13 @@
+{
+  "name": "vypo-reel",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous Vypo reel/Short pipeline. Zero npm dependencies.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "plan": "node src/agent.mjs plan",
+    "run": "node src/agent.mjs run",
+    "tick": "node src/agent.mjs tick",
+    "status": "node src/agent.mjs status"
+  }
+}

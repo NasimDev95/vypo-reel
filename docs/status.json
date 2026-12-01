@@ -1,0 +1,91 @@
+{
+  "updated": "2026-12-01T10:09:18.151Z",
+  "run": {
+    "date": "2026-12-01",
+    "episode": "2026-12-01",
+    "topic": "(abhi topic nahi chuna)",
+    "status": "idle"
+  },
+  "stages": [
+    {
+      "id": "research",
+      "label": "Research",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "hooks",
+      "label": "Hooks",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "strategy",
+      "label": "Strategy",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "script",
+      "label": "Script",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "factcheck",
+      "label": "Factcheck",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "style",
+      "label": "Style",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "caption",
+      "label": "Caption",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "render",
+      "label": "Render",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "approval",
+      "label": "Approval",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "publish",
+      "label": "Publish",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "reply",
+      "label": "Reply",
+      "state": "pending",
+      "detail": ""
+    },
+    {
+      "id": "analytics",
+      "label": "Analytics",
+      "state": "pending",
+      "detail": ""
+    }
+  ],
+  "approval": "",
+  "log": [],
+  "posted": [],
+  "channels": {
+    "youtube": false,
+    "instagram": false,
+    "telegram": false
+  }
+}
