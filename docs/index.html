@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vypo — AGENTS TEAM Dashboard v3.2</title>
+  <style>
+    :root {
+      --bg-outer: #080c14;
+      --bg-panel: #0a1520;
+      --bg-card: #0e1e2c;
+      --bg-card-hover: #13293c;
+      --border-cyan: #24687a;
+      --border-bright: #36a9c4;
+      --text-main: #e6f2f5;
+      --text-muted: #7aa3b0;
+      --accent-yellow: #ffd426;
+      --status-green: #22e559;
+      --status-green-bg: #124d26;
+      --status-amber: #ff9f1c;
+      --status-amber-bg: #54320a;
+      --status-red: #ff3b30;
+      --status-blue: #38bdf8;
+      --status-grey: #64748b;
+      --font-mono: 'Courier New', Courier, monospace;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 0% 50%, rgba(145, 16, 30, 0.42) 0%, transparent 38%),
+        radial-gradient(circle at 100% 50%, rgba(145, 16, 30, 0.42) 0%, transparent 38%),
+        radial-gradient(circle at 50% 0%, rgba(20, 48, 72, 0.45) 0%, transparent 55%),
+        var(--bg-outer);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 18px 20px;
+      overflow-x: hidden;
+    }
+
+    /* Brand header */
+    .brand-header {
+      display: flex; align-items: center; justify-content: center;
+      gap: 16px; margin-bottom: 14px; flex-wrap: wrap; user-select: none;
+    }
+    .mascot-canvas {
+      width: 64px; height: 64px; image-rendering: pixelated;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+    }
+    .brand-title {
+      font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 900; letter-spacing: -0.5px;
+      color: #ffffff; text-shadow: 0 3px 0 #09131c, 0 6px 18px rgba(0, 0, 0, 0.6); line-height: 1;
+    }
+    .brand-badge {
+      background: var(--accent-yellow); color: #0b0f14; font-weight: 900;
+      font-size: clamp(1.1rem, 2.2vw, 1.75rem); padding: 8px 20px; border-radius: 12px;
+      letter-spacing: 0.5px; box-shadow: 0 4px 0 #b89200, 0 8px 20px rgba(255, 212, 38, 0.2); line-height: 1.1;
+    }
+
+    /* Main frame */
+    .dashboard-frame {
+      width: 100%; max-width: 1380px; background: var(--bg-panel);
+      border: 2px solid var(--border-cyan); border-radius: 10px;
+      box-shadow: 0 0 0 1px rgba(54, 169, 196, 0.25), 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 0 40px rgba(10, 35, 50, 0.6);
+      position: relative; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .dashboard-frame::before {
+      content: ""; position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(54, 169, 196, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(54, 169, 196, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px; pointer-events: none; z-index: 0;
+    }
+
+    .top-bar {
+      position: relative; z-index: 2; display: flex; align-items: center;
+      justify-content: space-between; padding: 10px 16px;
+      background: linear-gradient(180deg, #102534 0%, #0b1924 100%);
+      border-bottom: 2px solid var(--border-cyan); gap: 12px; flex-wrap: wrap;
+    }
+    .top-bar-left { display: flex; align-items: center; gap: 10px; }
+    .team-icon { width: 22px; height: 22px; color: var(--border-bright); }
+    .overview-title { font-family: var(--font-mono); font-weight: 800; font-size: 1.05rem; letter-spacing: 1px; color: #ffffff; }
+    .overview-version { font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-muted); margin-left: 2px; }
+    .top-bar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .run-line { font-family: var(--font-mono); font-size: 0.78rem; color: #b4d8e2; }
+    .status-err { font-family: var(--font-mono); font-size: 0.75rem; color: #fca5a5; }
+    .clock-display {
+      font-family: var(--font-mono); font-size: 0.92rem; color: #b4d8e2; letter-spacing: 0.8px;
+      cursor: pointer; padding: 3px 8px; border-radius: 4px; border: 1px solid transparent;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .clock-display:hover { border-color: var(--border-cyan); background: rgba(54, 169, 196, 0.1); }
+
+    /* 3-column grid */
+    .dashboard-body {
+      position: relative; z-index: 2; display: grid;
+      grid-template-columns: 285px 1.12fr 1.25fr; gap: 12px; padding: 12px;
+      height: 700px; min-height: 600px;
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #08121a; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #235869; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #3689a3; }
+
+    /* LEFT: agent roster */
+    .sidebar {
+      display: flex; flex-direction: column; background: rgba(8, 18, 28, 0.85);
+      border: 1.5px solid #1d4e5e; border-radius: 6px; padding: 10px; overflow: hidden;
+    }
+    .search-box { position: relative; margin-bottom: 10px; }
+    .search-box svg {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      width: 15px; height: 15px; color: var(--text-muted); pointer-events: none;
+    }
+    .search-input {
+      width: 100%; background: #071119; border: 1.5px solid #245b6e; border-radius: 5px;
+      padding: 7px 10px 7px 32px; color: var(--text-main); font-family: var(--font-mono);
+      font-size: 0.86rem; outline: none; transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--border-bright); }
+
+    .filter-tabs {
+      display: flex; justify-content: space-between; border-bottom: 1.5px solid #1c4757;
+      margin-bottom: 12px; padding-bottom: 6px; gap: 2px; flex-wrap: wrap;
+    }
+    .filter-tab {
+      background: none; border: none; color: var(--text-muted); font-family: var(--font-mono);
+      font-size: 0.72rem; font-weight: 700; cursor: pointer; padding: 4px 4px; border-radius: 4px;
+      transition: color 0.15s, background 0.15s; position: relative;
+    }
+    .filter-tab:hover { color: #ffffff; background: rgba(54, 169, 196, 0.12); }
+    .filter-tab.active { color: #ffffff; }
+    .filter-tab.active::after {
+      content: ""; position: absolute; left: 4px; right: 4px; bottom: -7px; height: 2px; background: var(--border-bright);
+    }
+
+    .agent-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    .agent-card {
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(90deg, #0d212f 0%, #091722 100%);
+      border: 1.5px solid #1f5566; border-radius: 6px; padding: 7px 9px; cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+    .agent-card:hover {
+      border-color: var(--border-bright);
+      background: linear-gradient(90deg, #132e40 0%, #0d202e 100%);
+      transform: translateX(2px);
+    }
+    .agent-card.selected { border-color: var(--accent-yellow); box-shadow: 0 0 12px rgba(255, 212, 38, 0.2); }
+    .avatar-frame {
+      width: 46px; height: 46px; background: #102a38; border: 1.5px solid #2b6e82;
+      border-radius: 5px; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-canvas { width: 44px; height: 44px; image-rendering: pixelated; }
+    .agent-info { flex: 1; min-width: 0; }
+    .agent-name {
+      font-family: var(--font-mono); font-weight: 800; font-size: 0.92rem; letter-spacing: 0.6px;
+      color: #ffffff; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono);
+      font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 3px; letter-spacing: 0.4px;
+    }
+    .status-badge.working { background: var(--status-green-bg); color: var(--status-green); border: 1px solid #249e47; }
+    .status-badge.idle { background: var(--status-amber-bg); color: #ffbe4d; border: 1px solid #b56c14; }
+    .status-badge.waiting { background: #4a4208; color: #fde047; border: 1px solid #a16207; }
+    .status-badge.failed { background: #4c1212; color: #fca5a5; border: 1px solid #b91c1c; }
+    .status-badge.done { background: #0c3a4d; color: #7dd3fc; border: 1px solid #0ea5e9; }
+    .gear-btn {
+      background: none; border: none; color: #6b93a1; cursor: pointer; padding: 6px; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      transition: color 0.15s, transform 0.25s, background 0.15s;
+    }
+    .gear-btn:hover { color: #ffffff; background: rgba(54, 169, 196, 0.15); transform: rotate(45deg); }
+
+    /* MIDDLE: rooms */
+    .rooms-column { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; }
+    .room-card {
+      background: #0a141d; border: 2px solid #215768; border-radius: 6px; overflow: hidden;
+      position: relative; cursor: pointer; flex-shrink: 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .room-card:hover { border-color: var(--border-bright); box-shadow: 0 0 14px rgba(54, 169, 196, 0.22); }
+    .room-canvas { width: 100%; height: 175px; display: block; image-rendering: pixelated; }
+    .room-label-pill {
+      position: absolute; bottom: 6px; right: 8px; background: rgba(7, 17, 25, 0.85);
+      border: 1px solid var(--border-cyan); color: #b8e1ed; font-family: var(--font-mono);
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 4px;
+      pointer-events: none; letter-spacing: 0.5px;
+    }
+
+    /* RIGHT: office grid */
+    .offices-grid-wrap { overflow-y: auto; padding-right: 4px; }
+    .offices-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .office-card {
+      background: var(--bg-card); border: 1.5px solid #205a6b; border-radius: 6px; overflow: hidden;
+      display: flex; flex-direction: column; cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .office-card:hover { border-color: var(--border-bright); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
+    .office-card.highlighted { border-color: var(--accent-yellow); box-shadow: 0 0 15px rgba(255, 212, 38, 0.25); }
+    .office-card.dim { opacity: 0.35; }
+    .office-header {
+      display: flex; align-items: center; justify-content: space-between; padding: 6px 8px;
+      background: linear-gradient(180deg, #132c3d 0%, #0d202d 100%); border-bottom: 1px solid #1d4e5e; gap: 4px;
+    }
+    .office-header-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .status-dot.green { background: var(--status-green); box-shadow: 0 0 6px var(--status-green); }
+    .status-dot.red { background: var(--status-red); box-shadow: 0 0 6px var(--status-red); }
+    .status-dot.amber { background: var(--status-amber); box-shadow: 0 0 6px var(--status-amber); }
+    .status-dot.blue { background: var(--status-blue); box-shadow: 0 0 6px var(--status-blue); }
+    .status-dot.grey { background: var(--status-grey); }
+    .office-title {
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 800; color: #e6f4f7;
+      letter-spacing: 0.3px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .office-sub { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted); white-space: nowrap; }
+    .office-canvas { width: 100%; height: 152px; display: block; image-rendering: pixelated; background: #0b1620; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 10, 16, 0.78); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 460px; background: #0c1b27; border: 2px solid var(--border-bright);
+      border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85); overflow: hidden;
+      animation: modalPop 0.16s ease-out; max-height: 90vh; display: flex; flex-direction: column;
+    }
+    @keyframes modalPop { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+      background: #112636; border-bottom: 1.5px solid #215768;
+    }
+    .modal-title { font-family: var(--font-mono); font-weight: 800; font-size: 1rem; color: #ffffff; }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; line-height: 1; }
+    .modal-close:hover { color: #ffffff; }
+    .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; overflow-y: auto; }
+    .modal-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px;
+      background: #08131c; border: 1px solid #1b4452; border-radius: 6px; font-family: var(--font-mono); font-size: 0.82rem;
+    }
+    .modal-row .lbl { color: var(--text-muted); }
+    .modal-log {
+      font-family: var(--font-mono); font-size: 0.74rem; color: #bfe9f0; background: #041017;
+      border: 1px solid #1b4452; border-radius: 6px; padding: 8px; white-space: pre-wrap; word-break: break-word;
+      max-height: 160px; overflow-y: auto;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+    .btn-primary {
+      flex: 1; padding: 9px 14px; border: none; border-radius: 6px; font-family: var(--font-mono);
+      font-weight: 800; font-size: 0.82rem; cursor: pointer; background: var(--accent-yellow); color: #0b0f14;
+      text-align: center; text-decoration: none; display: inline-block;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-secondary {
+      padding: 9px 14px; border: 1.5px solid var(--border-cyan); border-radius: 6px; font-family: var(--font-mono);
+      font-weight: 700; font-size: 0.82rem; cursor: pointer; background: transparent; color: var(--text-main);
+    }
+    .btn-secondary:hover { background: rgba(54, 169, 196, 0.15); }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .dashboard-body { grid-template-columns: 260px 1fr; height: auto; }
+      .offices-grid-wrap { grid-column: 1 / -1; max-height: 460px; }
+      .rooms-column { max-height: 520px; }
+    }
+    @media (max-width: 720px) {
+      .dashboard-body { grid-template-columns: 1fr; }
+      .offices-grid { grid-template-columns: repeat(2, 1fr); }
+      .sidebar { max-height: 360px; }
+    }
+    @media (max-width: 460px) {
+      .offices-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Brand header -->
+  <header class="brand-header">
+    <canvas id="mascotCanvas" class="mascot-canvas" width="32" height="32" aria-label="Vypo logo"></canvas>
+    <h1 class="brand-title">Vypo</h1>
+    <div class="brand-badge">AGENTS TEAM</div>
+  </header>
+
+  <!-- Main frame -->
+  <main class="dashboard-frame">
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <svg class="team-icon" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        </svg>
+        <span class="overview-title">TEAM OVERVIEW</span>
+        <span class="overview-version">v3.2</span>
+      </div>
+      <div class="top-bar-right">
+        <span id="runLine" class="run-line">RUN: --</span>
+        <span id="statusErr" class="status-err"></span>
+        <div id="clockDisplay" class="clock-display" title="Click: live clock / last run time">TIME --</div>
+      </div>
+    </div>
+
+    <div class="dashboard-body">
+      <!-- Left: agents -->
+      <aside class="sidebar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="searchInput" class="search-input" type="text" placeholder="Search..." aria-label="Search agents" />
+        </div>
+
+        <div class="filter-tabs" role="tablist">
+          <button class="filter-tab active" data-filter="ALL" role="tab">[ALL]</button>
+          <button class="filter-tab" data-filter="WORKING" role="tab">[WORKING]</button>
+          <button class="filter-tab" data-filter="WAITING" role="tab">[WAITING]</button>
+          <button class="filter-tab" data-filter="FAILED" role="tab">[FAILED]</button>
+          <button class="filter-tab" data-filter="IDLE" role="tab">[IDLE]</button>
+        </div>
+
+        <div id="agentList" class="agent-list custom-scroll"></div>
+      </aside>
+
+      <!-- Middle: rooms -->
+      <section id="roomsColumn" class="rooms-column custom-scroll" aria-label="Shared rooms">
+        <div class="room-card" data-room="conference">
+          <canvas id="roomConference" class="room-canvas" width="160" height="88"></canvas>
+          <span id="pillConference" class="room-label-pill">STRATEGY &amp; WRITING</span>
+        </div>
+        <div class="room-card" data-room="server">
+          <canvas id="roomServer" class="room-canvas" width="160" height="88"></canvas>
+          <span id="pillServer" class="room-label-pill">CONTROL ROOM</span>
+        </div>
+        <div class="room-card" data-room="kitchen">
+          <canvas id="roomKitchen" class="room-canvas" width="160" height="88"></canvas>
+          <span id="pillKitchen" class="room-label-pill">BREAK KITCHEN</span>
+        </div>
+        <div class="room-card" data-room="gym">
+          <canvas id="roomGym" class="room-canvas" width="160" height="88"></canvas>
+          <span id="pillGym" class="room-label-pill">RECOVERY GYM</span>
+        </div>
+      </section>
+
+      <!-- Right: office grid (ek agent = ek office) -->
+      <section class="offices-grid-wrap custom-scroll" aria-label="Agent offices">
+        <div id="officesGrid" class="offices-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modalTitle" class="modal-title">DETAILS</span>
+        <button id="modalClose" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL (Vypo agents = pipeline stages, status.json se live)
+    // =========================================================================
+    const AGENT_META = [
+      { id: 'research',  name: 'SCOUT',      role: 'Trending reels dhoondhe',    office: 'research',  skin: '#f1c29b', hair: '#3b2a1a', shirt: '#2563eb', tie: null,      glasses: false },
+      { id: 'hooks',     name: 'HOOK',       role: 'Hinglish hooks likhe',       office: 'social',    skin: '#c68a5b', hair: '#111111', shirt: '#f97316', tie: null,      glasses: false },
+      { id: 'strategy',  name: 'STRATEGIST', role: 'Aaj ka topic chune',         office: 'strategist',skin: '#f2c49b', hair: '#7c2d12', shirt: '#8b5cf6', tie: '#d9483b', glasses: false },
+      { id: 'script',    name: 'WRITER',     role: 'Script likhe (Hinglish)',    office: 'seo',       skin: '#8d5a3b', hair: '#222222', shirt: '#14b8a6', tie: null,      glasses: false },
+      { id: 'factcheck', name: 'CHECKER',    role: 'Claims verify kare',         office: 'finance',   skin: '#f5d0b0', hair: '#4b2e1e', shirt: '#e11d48', tie: null,      glasses: true  },
+      { id: 'style',     name: 'ART',        role: 'Visual style chune',         office: 'linkedin',  skin: '#c68a5b', hair: '#0f172a', shirt: '#db2777', tie: null,      glasses: false },
+      { id: 'caption',   name: 'COPY',       role: 'Caption aur tags',           office: 'outreach',  skin: '#f2c49b', hair: '#78350f', shirt: '#65a30d', tie: null,      glasses: false },
+      { id: 'render',    name: 'RENDERER',   role: 'Reel video banaye',          office: 'devops',    skin: '#8d5a3b', hair: '#333333', shirt: '#0ea5e9', tie: null,      glasses: false },
+      { id: 'approval',  name: 'APPROVER',   role: 'Telegram pe owner approval', office: 'closer',    skin: '#f5d0b0', hair: '#3b2a1a', shirt: '#eab308', tie: '#c0392b', glasses: false },
+      { id: 'publish',   name: 'PUBLISHER',  role: 'YouTube/Instagram pe post',  office: 'scheduler', skin: '#c68a5b', hair: '#1f1f1f', shirt: '#ef4444', tie: null,      glasses: false },
+      { id: 'reply',     name: 'COMMUNITY',  role: 'Comment reply drafts',       office: 'support',   skin: '#f2c49b', hair: '#6b3e26', shirt: '#22d3ee', tie: null,      glasses: false },
+      { id: 'analytics', name: 'ANALYST',    role: 'Reach aur hits check',       office: 'ads',       skin: '#8d5a3b', hair: '#111111', shirt: '#a855f7', tie: null,      glasses: true  }
+    ];
+
+    const OFFICE_LABEL = {
+      research: 'RESEARCH DESK', social: 'HOOK LAB', strategist: 'STRATEGY', seo: 'SCRIPT WORKS',
+      finance: 'FACT CHECK', linkedin: 'CREATIVE', outreach: 'COPY DESK', devops: 'RENDER FARM',
+      closer: 'APPROVAL', scheduler: 'PUBLISH', support: 'COMMUNITY', ads: 'ANALYTICS'
+    };
+
+    // status.json stage state -> UI state
+    const STATE_OF = { running: 'working', waiting: 'waiting', failed: 'failed', done: 'done', pending: 'idle' };
+    const UI_OF = { working: 'WORKING', waiting: 'WAITING', failed: 'FAILED', done: 'DONE', idle: 'IDLE' };
+    const DOT_OF = { working: 'green', waiting: 'amber', failed: 'red', done: 'blue', idle: 'grey' };
+
+    const RUN_IN = ['research', 'hooks', 'strategy', 'script', 'factcheck', 'style', 'caption'];
+    const RUN_CTRL = ['render', 'publish', 'approval', 'reply', 'analytics'];
+
+    // Rooms: kaun kahan dikhega (state ke hisaab se)
+    const ROOMS = {
+      conference: {
+        title: 'STRATEGY & WRITING ROOM', slots: [{ x: 35, y: 42, sit: true }, { x: 70, y: 40, sit: true }, { x: 90, y: 40, sit: true }, { x: 108, y: 22, sit: false }],
+        accepts: a => RUN_IN.includes(a.id) && (a.state === 'working' || a.state === 'waiting')
+      },
+      server: {
+        title: 'CONTROL ROOM', slots: [{ x: 28, y: 44, sit: true }, { x: 96, y: 38, sit: false }, { x: 128, y: 52, sit: true }],
+        accepts: a => RUN_CTRL.includes(a.id) && (a.state === 'working' || a.state === 'waiting')
+      },
+      kitchen: {
+        title: 'BREAK KITCHEN', slots: [{ x: 94, y: 42, sit: false }, { x: 40, y: 44, sit: false }, { x: 70, y: 44, sit: false }],
+        accepts: a => a.state === 'idle' || a.state === 'done'
+      },
+      gym: {
+        title: 'RECOVERY GYM', slots: [{ x: 26, y: 34, sit: false }, { x: 98, y: 42, sit: false }],
+        accepts: a => a.state === 'failed'
+      }
+    };
+
+    // Runtime state
+    const agents = AGENT_META.map(m => Object.assign({}, m, { state: 'idle', detail: '', label: m.name }));
+    const offices = agents.map(a => ({ id: a.office, title: OFFICE_LABEL[a.office], agentId: a.id, scene: a.office }));
+    let liveStatus = null, liveErr = '';
+    let currentFilter = 'ALL';
+    let searchQuery = '';
+    let selectedAgentId = null;
+    let modalCtx = null;            // { type: 'agent', id } | { type: 'room', key }
+    let liveClockMode = false;
+    let tick = 0;
+
+    // =========================================================================
+    // PIXEL HELPERS
+    // =========================================================================
+    function px(ctx, x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawMiniPerson(ctx, x, y, skin, hair, shirt, tie, glasses, facing = 'front', sitting = false) {
+      px(ctx, x + 2, y, 8, 3, hair);
+      px(ctx, x + 1, y + 1, 10, 3, hair);
+      px(ctx, x + 2, y + 3, 8, 6, skin);
+      if (facing === 'front') {
+        px(ctx, x + 3, y + 5, 2, 2, '#111');
+        px(ctx, x + 7, y + 5, 2, 2, '#111');
+        if (glasses) {
+          px(ctx, x + 2, y + 5, 3, 2, 'rgba(130,220,255,0.45)');
+          px(ctx, x + 7, y + 5, 3, 2, 'rgba(130,220,255,0.45)');
+          px(ctx, x + 5, y + 5, 2, 1, '#222');
+        }
+      }
+      const torsoH = sitting ? 7 : 9;
+      px(ctx, x + 1, y + 9, 10, torsoH, shirt);
+      if (tie) px(ctx, x + 5, y + 9, 2, 6, tie);
+      px(ctx, x - 1, y + 10, 2, 6, shirt);
+      px(ctx, x + 11, y + 10, 2, 6, shirt);
+      px(ctx, x - 1, y + 15, 2, 2, skin);
+      px(ctx, x + 11, y + 15, 2, 2, skin);
+      if (!sitting) {
+        px(ctx, x + 2, y + 18, 3, 5, '#1d2430');
+        px(ctx, x + 7, y + 18, 3, 5, '#1d2430');
+      }
+    }
+
+    // =========================================================================
+    // VYPO LOGO (mascot canvas)
+    // =========================================================================
+    function drawMascot() {
+      const c = document.getElementById('mascotCanvas');
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 32, 32);
+      px(ctx, 2, 2, 28, 28, '#141418');
+      px(ctx, 3, 3, 26, 26, '#e52521');
+      const glyph = ['#...#', '#...#', '.#.#.', '.#.#.', '..#..'];
+      glyph.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] === '#') px(ctx, 8 + x * 3, 7 + y * 3, 3, 3, '#ffffff');
+        }
+      });
+    }
+
+    // =========================================================================
+    // AVATAR
+    // =========================================================================
+    function drawAvatar(canvas, agent) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 24, 24);
+      px(ctx, 0, 0, 24, 24, '#112c3b');
+      px(ctx, 0, 18, 24, 6, '#0d222e');
+      px(ctx, 4, 17, 16, 7, agent.shirt);
+      if (agent.tie) px(ctx, 11, 17, 2, 7, agent.tie);
+      else px(ctx, 10, 17, 4, 2, agent.skin);
+      px(ctx, 10, 14, 4, 3, agent.skin);
+      px(ctx, 7, 5, 10, 10, agent.skin);
+      px(ctx, 6, 3, 12, 4, agent.hair);
+      px(ctx, 6, 5, 2, 5, agent.hair);
+      px(ctx, 16, 5, 2, 5, agent.hair);
+      px(ctx, 9, 9, 2, 2, '#11161d');
+      px(ctx, 13, 9, 2, 2, '#11161d');
+      if (agent.glasses) {
+        px(ctx, 8, 8, 4, 4, 'rgba(130, 220, 255, 0.35)');
+        px(ctx, 12, 8, 4, 4, 'rgba(130, 220, 255, 0.35)');
+        px(ctx, 11, 9, 2, 1, '#222');
+      }
+      px(ctx, 11, 13, 2, 1, '#7a4434');
+    }
+
+    // =========================================================================
+    // ROOMS (160x88) - people slots se bharte hain
+    // =========================================================================
+    function drawPeople(ctx, people, t) {
+      people.forEach((p, i) => {
+        const a = p.a, s = p.slot;
+        let y = s.y;
+        if (a.state === 'working') y += Math.sin(t * 0.08 + i) > 0 ? 0 : 1;
+        drawMiniPerson(ctx, s.x, y, a.skin, a.hair, a.shirt, a.tie, a.glasses, 'front', !!s.sit);
+      });
+    }
+
+    function drawConferenceRoom(canvas, t, people) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      px(ctx, 0, 0, 160, 44, '#d9d2c5');
+      px(ctx, 0, 42, 160, 3, '#8a7e6e');
+      px(ctx, 0, 45, 160, 43, '#54616e');
+      px(ctx, 0, 0, 14, 88, '#9e9587');
+      px(ctx, 146, 0, 14, 88, '#9e9587');
+      px(ctx, 3, 14, 8, 28, '#8ecae6');
+      px(ctx, 6, 14, 2, 28, '#5a6b78');
+      px(ctx, 48, 8, 64, 26, '#4a5568');
+      px(ctx, 50, 10, 60, 22, '#f8fafc');
+      px(ctx, 55, 16, 12, 5, '#93c5fd');
+      px(ctx, 74, 14, 14, 6, '#86efac');
+      px(ctx, 94, 18, 12, 5, '#fca5a5');
+      px(ctx, 67, 18, 7, 1, '#334155');
+      px(ctx, 88, 19, 6, 1, '#334155');
+      px(ctx, 28, 12, 10, 12, '#7c5c3e');
+      px(ctx, 30, 14, 6, 8, '#e2e8f0');
+      px(ctx, 122, 12, 18, 12, '#5c4033');
+      px(ctx, 124, 14, 14, 8, '#68b0ab');
+      px(ctx, 18, 30, 8, 10, '#2d8a4e');
+      px(ctx, 19, 39, 6, 6, '#9c6644');
+      px(ctx, 134, 30, 8, 10, '#2d8a4e');
+      px(ctx, 135, 39, 6, 6, '#9c6644');
+      px(ctx, 42, 50, 76, 20, '#8d5524');
+      px(ctx, 38, 53, 84, 14, '#a66832');
+      px(ctx, 42, 53, 76, 12, '#b8763e');
+      px(ctx, 52, 56, 8, 5, '#cbd5e1');
+      px(ctx, 98, 56, 7, 4, '#ffffff');
+      [50, 68, 86, 104].forEach(cx => {
+        px(ctx, cx, 46, 8, 5, '#1e293b');
+        px(ctx, cx, 69, 8, 6, '#1e293b');
+      });
+      px(ctx, 31, 55, 7, 10, '#1e293b');
+      px(ctx, 122, 55, 7, 10, '#1e293b');
+      drawPeople(ctx, people, t);
+    }
+
+    function drawServerRoom(canvas, t, people) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      px(ctx, 0, 0, 160, 48, '#1b2836');
+      px(ctx, 0, 48, 160, 40, '#2a3744');
+      px(ctx, 0, 0, 12, 88, '#131d27');
+      px(ctx, 148, 0, 12, 88, '#131d27');
+      px(ctx, 20, 8, 36, 22, '#0b151e');
+      px(ctx, 22, 10, 15, 18, '#0c3b2e');
+      px(ctx, 39, 10, 15, 18, '#0c3b2e');
+      for (let i = 0; i < 4; i++) {
+        const w = 4 + ((t + i * 3) % 9);
+        px(ctx, 24, 13 + i * 4, w, 1, '#22e559');
+        px(ctx, 41, 13 + i * 4, 11 - (w % 6), 1, '#38bdf8');
+      }
+      [66, 84, 110, 128].forEach((rx, idx) => {
+        px(ctx, rx, 10, 14, 42, '#0f172a');
+        px(ctx, rx + 2, 12, 10, 38, '#1e293b');
+        for (let row = 0; row < 7; row++) {
+          px(ctx, rx + 3, 14 + row * 5, 8, 3, '#0b1120');
+          const blink = ((t >> 2) + row + idx) % 3 === 0;
+          px(ctx, rx + 4, 15 + row * 5, 2, 1, blink ? '#22e559' : '#14532d');
+          px(ctx, rx + 8, 15 + row * 5, 2, 1, ((t >> 3) + row) % 4 === 0 ? '#ef4444' : '#38bdf8');
+        }
+      });
+      px(ctx, 18, 44, 38, 12, '#334155');
+      px(ctx, 22, 34, 14, 10, '#0f172a');
+      px(ctx, 24, 36, 10, 6, '#22e559');
+      px(ctx, 38, 34, 14, 10, '#0f172a');
+      px(ctx, 40, 36, 10, 6, '#38bdf8');
+      px(ctx, 134, 58, 22, 16, '#475569');
+      px(ctx, 142, 48, 10, 10, '#0f172a');
+      px(ctx, 143, 50, 8, 6, '#22e559');
+      drawPeople(ctx, people, t);
+    }
+
+    function drawKitchenRoom(canvas, t, people) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      px(ctx, 0, 0, 160, 50, '#ded7c8');
+      for (let fy = 50; fy < 88; fy += 6) {
+        for (let fx = 0; fx < 160; fx += 8) {
+          const odd = ((fx / 8) + (fy / 6)) % 2 === 0;
+          px(ctx, fx, fy, 8, 6, odd ? '#8fa1b3' : '#64748b');
+        }
+      }
+      px(ctx, 20, 8, 24, 18, '#b0b8c1');
+      px(ctx, 84, 8, 28, 18, '#b0b8c1');
+      px(ctx, 56, 6, 16, 14, '#7f8c8d');
+      px(ctx, 54, 34, 20, 22, '#2c3e50');
+      px(ctx, 57, 40, 14, 10, '#1a252f');
+      px(ctx, 14, 34, 40, 22, '#c5ccd4');
+      px(ctx, 74, 34, 42, 22, '#c5ccd4');
+      px(ctx, 16, 26, 14, 9, '#34495e');
+      px(ctx, 18, 28, 8, 5, '#38bdf8');
+      px(ctx, 104, 25, 10, 10, '#1e293b');
+      const steamY = 20 - (t % 6);
+      px(ctx, 108, steamY, 2, 2, 'rgba(255,255,255,0.6)');
+      px(ctx, 120, 14, 24, 44, '#cbd5e1');
+      px(ctx, 120, 32, 24, 2, '#94a3b8');
+      px(ctx, 146, 34, 10, 26, '#e2e8f0');
+      px(ctx, 147, 22, 8, 12, '#38bdf8');
+      drawPeople(ctx, people, t);
+    }
+
+    function drawGymRoom(canvas, t, people) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      px(ctx, 0, 0, 160, 48, '#d1d5db');
+      px(ctx, 0, 48, 160, 40, '#475569');
+      px(ctx, 84, 8, 56, 36, '#7dd3fc');
+      px(ctx, 111, 8, 2, 36, '#334155');
+      px(ctx, 56, 10, 12, 12, '#ffffff');
+      px(ctx, 61, 12, 2, 5, '#111');
+      px(ctx, 61, 16, 4, 1, '#111');
+      px(ctx, 20, 40, 24, 22, '#1e293b');
+      px(ctx, 48, 36, 18, 24, '#334155');
+      // Failed agents "treadmill" par daudte hain (bob animation)
+      people.forEach((p, i) => {
+        const a = p.a, s = p.slot;
+        const runBob = Math.abs(Math.sin(t * 0.25 + i)) * 2;
+        drawMiniPerson(ctx, s.x, s.y - runBob, a.skin, a.hair, a.shirt, a.tie, a.glasses, 'front', false);
+      });
+    }
+
+    // =========================================================================
+    // OFFICE CARD (120x110) - har agent ka apna office scene
+    // =========================================================================
+    function drawOfficeScene(canvas, office, t) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      const agent = agents.find(a => a.id === office.agentId) || agents[0];
+      const isWorking = agent.state === 'working';
+
+      px(ctx, 0, 0, 120, 72, '#102433');
+      px(ctx, 0, 72, 120, 38, '#162f40');
+      px(ctx, 0, 70, 120, 2, '#224b61');
+
+      px(ctx, 14, 72, 92, 26, '#6e4228');
+      px(ctx, 14, 72, 92, 4, '#8f5938');
+      px(ctx, 18, 76, 84, 22, '#54311c');
+
+      const bob = isWorking ? (Math.sin(t * 0.18) > 0.5 ? 1 : 0) : 0;
+      drawMiniPerson(ctx, 54, 44 + bob, agent.skin, agent.hair, agent.shirt, agent.tie, agent.glasses, 'front', true);
+
+      px(ctx, 88, 66, 6, 6, '#38bdf8');
+      px(ctx, 94, 68, 2, 3, '#38bdf8');
+      if (!isWorking && (t % 12 < 6)) px(ctx, 90, 62, 2, 2, 'rgba(255,255,255,0.5)');
+
+      const floatY = Math.round(Math.sin(t * 0.12) * 2);
+
+      switch (office.scene) {
+        case 'linkedin':
+          px(ctx, 20, 48, 26, 20, '#1e293b');
+          px(ctx, 22, 50, 22, 16, '#e2e8f0');
+          px(ctx, 24, 52, 8, 8, '#0284c7');
+          px(ctx, 34, 53, 8, 2, '#64748b');
+          px(ctx, 34, 57, 8, 2, '#94a3b8');
+          px(ctx, 50, 18 + floatY, 16, 14, '#0a66c2');
+          px(ctx, 54, 22 + floatY, 3, 7, '#fff');
+          px(ctx, 59, 22 + floatY, 4, 7, '#fff');
+          px(ctx, 78, 22 - floatY, 14, 12, '#0a66c2');
+          px(ctx, 81, 25 - floatY, 2, 6, '#fff');
+          px(ctx, 85, 25 - floatY, 4, 6, '#fff');
+          px(ctx, 76, 42 + floatY, 18, 10, '#f8fafc');
+          px(ctx, 79, 45 + floatY, 4, 4, '#ef4444');
+          px(ctx, 86, 45 + floatY, 5, 4, '#0284c7');
+          break;
+        case 'support':
+          px(ctx, 44, 56, 24, 16, '#1e293b');
+          px(ctx, 46, 58, 20, 12, '#22c55e');
+          px(ctx, 52, 48 + bob, 2, 5, '#0f172a');
+          px(ctx, 66, 48 + bob, 2, 5, '#0f172a');
+          px(ctx, 18, 24 + floatY, 22, 14, '#f8fafc');
+          px(ctx, 22, 28 + floatY, 14, 2, '#64748b');
+          px(ctx, 22, 32 + floatY, 10, 2, '#94a3b8');
+          px(ctx, 76, 22 - floatY, 24, 14, '#38bdf8');
+          px(ctx, 80, 26 - floatY, 16, 2, '#ffffff');
+          px(ctx, 80, 30 - floatY, 12, 2, '#e0f2fe');
+          break;
+        case 'strategist':
+          px(ctx, 24, 10, 74, 34, '#334155');
+          px(ctx, 26, 12, 70, 30, '#f8fafc');
+          px(ctx, 32, 34, 10, 2, '#22c55e');
+          px(ctx, 42, 30, 10, 2, '#22c55e');
+          px(ctx, 52, 24, 10, 2, '#22c55e');
+          px(ctx, 62, 18, 8, 4, '#22c55e');
+          px(ctx, 76, 22, 12, 12, '#ef4444');
+          px(ctx, 82, 22, 6, 6, '#3b82f6');
+          px(ctx, 46, 56, 24, 16, '#1e293b');
+          px(ctx, 48, 58, 20, 10, '#2dd4bf');
+          break;
+        case 'outreach':
+          px(ctx, 48, 58, 24, 14, '#334155');
+          px(ctx, 50, 60, 20, 10, '#94a3b8');
+          for (let i = 0; i < 4; i++) {
+            px(ctx, 18, 60 - i * 4, 18, 10, '#f8fafc');
+            px(ctx, 18, 60 - i * 4, 18, 1, '#94a3b8');
+          }
+          px(ctx, 24, 24 + floatY, 16, 10, '#ffffff');
+          px(ctx, 26, 26 + floatY, 12, 2, '#cbd5e1');
+          px(ctx, 78, 28 - floatY, 16, 10, '#ffffff');
+          px(ctx, 82, 18 + floatY, 8, 6, '#ef4444');
+          break;
+        case 'finance':
+          px(ctx, 44, 62, 28, 10, '#f8fafc');
+          px(ctx, 46, 64, 24, 6, '#86efac');
+          px(ctx, 78, 64, 10, 8, '#334155');
+          px(ctx, 24, 34 + floatY, 8, 8, '#fbbf24');
+          px(ctx, 26, 36 + floatY, 4, 4, '#f59e0b');
+          px(ctx, 84, 30 - floatY, 8, 8, '#fbbf24');
+          px(ctx, 40, 20 - floatY, 8, 8, '#fbbf24');
+          px(ctx, 20, 56, 14, 10, '#22c55e');
+          break;
+        case 'seo':
+          px(ctx, 44, 54, 28, 18, '#1e293b');
+          px(ctx, 46, 56, 24, 12, '#0f172a');
+          px(ctx, 14, 18 + floatY, 34, 12, '#f8fafc');
+          px(ctx, 17, 22 + floatY, 26, 3, '#0284c7');
+          px(ctx, 20, 34 - floatY, 30, 10, '#e2e8f0');
+          px(ctx, 23, 37 - floatY, 22, 3, '#334155');
+          px(ctx, 80, 48, 8, 16, '#22c55e');
+          px(ctx, 90, 40, 8, 24, '#22c55e');
+          px(ctx, 86, 26, 12, 10, '#22c55e');
+          break;
+        case 'closer':
+          px(ctx, 16, 16 + floatY, 24, 28, '#f8fafc');
+          px(ctx, 20, 20 + floatY, 16, 4, '#1e293b');
+          px(ctx, 20, 28 + floatY, 14, 2, '#64748b');
+          px(ctx, 20, 33 + floatY, 14, 2, '#64748b');
+          px(ctx, 76, 20 - floatY, 24, 20, '#0284c7');
+          px(ctx, 80, 27 - floatY, 16, 6, '#f1c29b');
+          px(ctx, 26, 62, 12, 8, '#334155');
+          px(ctx, 78, 60, 12, 10, '#1e293b');
+          break;
+        case 'ads':
+          px(ctx, 22, 54, 26, 18, '#1e293b');
+          px(ctx, 68, 54, 26, 18, '#1e293b');
+          px(ctx, 24, 30 + floatY, 18, 10, '#22c55e');
+          px(ctx, 31, 32 + floatY, 4, 6, '#14532d');
+          px(ctx, 50, 16 - floatY, 18, 10, '#22c55e');
+          px(ctx, 57, 18 - floatY, 4, 6, '#14532d');
+          px(ctx, 76, 28 + floatY, 26, 18, '#f8fafc');
+          px(ctx, 80, 38 + floatY, 4, 6, '#22c55e');
+          px(ctx, 86, 34 + floatY, 4, 10, '#3b82f6');
+          px(ctx, 92, 32 + floatY, 4, 12, '#ef4444');
+          break;
+        case 'scheduler':
+          px(ctx, 18, 14, 34, 28, '#f8fafc');
+          px(ctx, 18, 14, 34, 6, '#ef4444');
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 4; c++) px(ctx, 22 + c * 7, 23 + r * 6, 4, 3, '#cbd5e1');
+          }
+          px(ctx, 84, 16, 16, 16, '#f8fafc');
+          px(ctx, 91, 19, 2, 6, '#1e293b');
+          px(ctx, 91, 24, 5, 2, '#1e293b');
+          px(ctx, 18, 56, 16, 16, '#e2e8f0');
+          px(ctx, 86, 58, 14, 14, '#e2e8f0');
+          break;
+        case 'social':
+          px(ctx, 22, 22 + floatY, 16, 14, '#ec4899');
+          px(ctx, 48, 16 - floatY, 18, 12, '#38bdf8');
+          px(ctx, 78, 24 + floatY, 16, 14, '#f59e0b');
+          px(ctx, 48, 56, 24, 16, '#1e293b');
+          px(ctx, 50, 58, 20, 12, '#f472b6');
+          break;
+        case 'devops':
+          px(ctx, 18, 16, 20, 44, '#0f172a');
+          px(ctx, 22, 22, 12, 3, '#22e559');
+          px(ctx, 22, 30, 12, 3, '#38bdf8');
+          px(ctx, 44, 54, 32, 18, '#0f172a');
+          px(ctx, 46, 56, 28, 12, '#22e559');
+          break;
+        default: // research
+          px(ctx, 24, 18 + floatY, 20, 24, '#f8fafc');
+          px(ctx, 28, 22 + floatY, 12, 3, '#6366f1');
+          px(ctx, 76, 22 - floatY, 20, 16, '#14b8a6');
+          px(ctx, 48, 56, 24, 16, '#1e293b');
+          px(ctx, 50, 58, 20, 12, '#60a5fa');
+      }
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function uiOf(a) { return UI_OF[a.state] || 'IDLE'; }
+    function occupants(roomKey) { return agents.filter(ROOMS[roomKey].accepts); }
+    function escapeText(s) { return String(s == null ? '' : s); }
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+
+    function modalRow(label, value, valueStyle) {
+      const row = el('div', 'modal-row');
+      row.appendChild(el('span', 'lbl', label));
+      const v = el('span', null, value);
+      if (valueStyle) v.style.color = valueStyle;
+      row.appendChild(v);
+      return row;
+    }
+
+    function logsFor(id) {
+      const lines = (liveStatus && liveStatus.log) || [];
+      return lines.filter(l => l.indexOf(id + ':') !== -1).slice(-6);
+    }
+
+    // =========================================================================
+    // RENDER: agent list
+    // =========================================================================
+    function renderAgents() {
+      const list = document.getElementById('agentList');
+      list.innerHTML = '';
+
+      const filtered = agents.filter(a => {
+        const matchTab = currentFilter === 'ALL' || uiOf(a) === currentFilter || (currentFilter === 'IDLE' && a.state === 'done');
+        const hay = (a.name + ' ' + a.role + ' ' + OFFICE_LABEL[a.office]).toLowerCase();
+        return matchTab && (!searchQuery || hay.indexOf(searchQuery) !== -1);
+      });
+
+      if (filtered.length === 0) {
+        list.appendChild(el('div', null, 'Is filter mein koi agent nahi.'));
+        list.lastChild.style.cssText = 'text-align:center;color:var(--text-muted);font-family:var(--font-mono);font-size:0.82rem;padding:24px 8px;';
+        return;
+      }
+
+      filtered.forEach(agent => {
+        const card = document.createElement('div');
+        card.className = 'agent-card' + (selectedAgentId === agent.id ? ' selected' : '');
+
+        const frame = el('div', 'avatar-frame');
+        const av = el('canvas', 'avatar-canvas');
+        av.width = 24; av.height = 24;
+        frame.appendChild(av);
+
+        const info = el('div', 'agent-info');
+        info.appendChild(el('div', 'agent-name', agent.name));
+        const ui = uiOf(agent);
+        const badgeCls = agent.state === 'working' ? 'working' : agent.state === 'waiting' ? 'waiting' : agent.state === 'failed' ? 'failed' : agent.state === 'done' ? 'done' : 'idle';
+        const badge = el('div', 'status-badge ' + badgeCls, '[' + ui + ']' + (agent.state === 'idle' ? ' ☕' : ''));
+        info.appendChild(badge);
+
+        const gear = document.createElement('button');
+        gear.className = 'gear-btn';
+        gear.title = 'Details ' + agent.name;
+        gear.setAttribute('aria-label', 'Details ' + agent.name);
+        gear.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>';
+
+        card.appendChild(frame);
+        card.appendChild(info);
+        card.appendChild(gear);
+
+        drawAvatar(av, agent);
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.gear-btn')) { openAgentModal(agent.id); return; }
+          selectedAgentId = selectedAgentId === agent.id ? null : agent.id;
+          renderAgents();
+          renderOffices();
+        });
+
+        list.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // RENDER: office grid (ek agent = ek card)
+    // =========================================================================
+    function renderOffices() {
+      const grid = document.getElementById('officesGrid');
+      grid.innerHTML = '';
+
+      offices.forEach(office => {
+        const agent = agents.find(a => a.id === office.agentId);
+        const card = document.createElement('div');
+        const isHighlighted = selectedAgentId && office.agentId === selectedAgentId;
+        const matchesSearch = searchQuery && (office.title.toLowerCase().indexOf(searchQuery) !== -1 || agent.name.toLowerCase().indexOf(searchQuery) !== -1);
+        const matchTab = currentFilter === 'ALL' || uiOf(agent) === currentFilter || (currentFilter === 'IDLE' && agent.state === 'done');
+        card.className = 'office-card' + (isHighlighted || matchesSearch ? ' highlighted' : '') + (matchTab ? '' : ' dim');
+        card.title = agent.name + ' · ' + agent.role;
+
+        const header = el('div', 'office-header');
+        const left = el('div', 'office-header-left');
+        left.appendChild(el('span', 'status-dot ' + DOT_OF[agent.state]));
+        const titles = el('div');
+        titles.style.minWidth = '0';
+        titles.appendChild(el('div', 'office-title', agent.name + ' · ' + office.title));
+        titles.appendChild(el('div', 'office-sub', '[' + uiOf(agent) + ']' + (agent.detail ? ' ' + agent.detail : '')));
+        left.appendChild(titles);
+        header.appendChild(left);
+
+        const cv = el('canvas', 'office-canvas');
+        cv.width = 120; cv.height = 110;
+        cv.dataset.office = office.id;
+
+        card.appendChild(header);
+        card.appendChild(cv);
+        card.addEventListener('click', () => openAgentModal(agent.id));
+        grid.appendChild(card);
+      });
+
+      drawAllAnimatedCanvases();
+    }
+
+    // =========================================================================
+    // ROOM LABELS + DRAW
+    // =========================================================================
+    function updateRoomPills() {
+      Object.keys(ROOMS).forEach(key => {
+        const list = occupants(key);
+        const slots = ROOMS[key].slots.length;
+        const extra = list.length > slots ? ' +' + (list.length - slots) : '';
+        const pillId = { conference: 'pillConference', server: 'pillServer', kitchen: 'pillKitchen', gym: 'pillGym' }[key];
+        document.getElementById(pillId).textContent = ROOMS[key].title + ' · ' + list.length + extra;
+      });
+    }
+
+    function peopleFor(key) {
+      const list = occupants(key).slice(0, ROOMS[key].slots.length);
+      return list.map((a, i) => ({ a: a, slot: ROOMS[key].slots[i] }));
+    }
+
+    function drawAllAnimatedCanvases() {
+      drawConferenceRoom(document.getElementById('roomConference'), tick, peopleFor('conference'));
+      drawServerRoom(document.getElementById('roomServer'), tick, peopleFor('server'));
+      drawKitchenRoom(document.getElementById('roomKitchen'), tick, peopleFor('kitchen'));
+      drawGymRoom(document.getElementById('roomGym'), tick, peopleFor('gym'));
+
+      document.querySelectorAll('.office-canvas').forEach(canvas => {
+        const office = offices.find(o => o.id === canvas.dataset.office);
+        if (office) drawOfficeScene(canvas, office, tick);
+      });
+    }
+
+    // =========================================================================
+    // MODALS
+    // =========================================================================
+    function openAgentModal(id) {
+      modalCtx = { type: 'agent', id: id };
+      renderModal();
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function openRoomModal(key) {
+      modalCtx = { type: 'room', key: key };
+      renderModal();
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function renderModal() {
+      if (!modalCtx) return;
+      const body = document.getElementById('modalBody');
+      body.innerHTML = '';
+
+      if (modalCtx.type === 'agent') {
+        const agent = agents.find(a => a.id === modalCtx.id);
+        if (!agent) return;
+        const office = OFFICE_LABEL[agent.office];
+        const color = DOT_OF[agent.state] === 'green' ? 'var(--status-green)' : DOT_OF[agent.state] === 'red' ? 'var(--status-red)' : DOT_OF[agent.state] === 'amber' ? 'var(--status-amber)' : DOT_OF[agent.state] === 'blue' ? 'var(--status-blue)' : 'var(--text-muted)';
+        document.getElementById('modalTitle').textContent = 'AGENT // ' + agent.name;
+        body.appendChild(modalRow('ROLE', agent.role));
+        body.appendChild(modalRow('OFFICE', office));
+        body.appendChild(modalRow('STATUS', '[' + uiOf(agent) + ']', color));
+        body.appendChild(modalRow('STAGE', agent.label || agent.name));
+        const detailRow = el('div', 'modal-row');
+        detailRow.style.flexDirection = 'column';
+        detailRow.style.alignItems = 'flex-start';
+        detailRow.appendChild(el('span', 'lbl', 'CURRENT DETAIL'));
+        detailRow.appendChild(el('span', null, agent.detail || 'Abhi koi detail nahi'));
+        body.appendChild(detailRow);
+        const logs = logsFor(agent.id);
+        body.appendChild(el('div', 'lbl', 'RECENT LOG'));
+        body.appendChild(el('div', 'modal-log', logs.length ? logs.join('\n') : 'Is stage ka koi log nahi.'));
+        const actions = el('div', 'modal-actions');
+        const settings = el('a', 'btn-primary', 'SETTINGS KHOLO');
+        settings.href = 'settings.html';
+        const close = el('button', 'btn-secondary', 'CLOSE');
+        close.addEventListener('click', closeModal);
+        actions.appendChild(settings);
+        actions.appendChild(close);
+        body.appendChild(actions);
+      } else if (modalCtx.type === 'room') {
+        const room = ROOMS[modalCtx.key];
+        const list = occupants(modalCtx.key);
+        document.getElementById('modalTitle').textContent = 'ROOM // ' + room.title;
+        body.appendChild(modalRow('OCCUPANCY', list.length + ' agent(s)'));
+        if (!list.length) body.appendChild(el('div', 'modal-row', 'Is room mein abhi koi nahi.'));
+        list.forEach(a => body.appendChild(modalRow(a.name, '[' + uiOf(a) + ']', DOT_OF[a.state] === 'green' ? 'var(--status-green)' : 'var(--text-main)')));
+        const actions = el('div', 'modal-actions');
+        const close = el('button', 'btn-secondary', 'CLOSE');
+        close.style.width = '100%';
+        close.addEventListener('click', closeModal);
+        actions.appendChild(close);
+        body.appendChild(actions);
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+      modalCtx = null;
+    }
+
+    // =========================================================================
+    // STATUS (status.json) + RUN LINE
+    // =========================================================================
+    function applyStatus() {
+      const map = {};
+      ((liveStatus && liveStatus.stages) || []).forEach(s => { map[s.id] = s; });
+      agents.forEach(a => {
+        const s = map[a.id] || {};
+        a.state = STATE_OF[s.state] || 'idle';
+        a.detail = s.detail || '';
+        a.label = s.label || a.name;
+      });
+      const run = (liveStatus && liveStatus.run) || {};
+      document.getElementById('runLine').textContent = 'RUN: ' + (run.status || 'idle').toUpperCase() + (run.topic ? ' · ' + run.topic : '');
+      document.getElementById('statusErr').textContent = liveErr;
+      updateRoomPills();
+      renderAgents();
+      renderOffices();
+      if (modalCtx) renderModal();
+    }
+
+    async function loadStatus() {
+      try {
+        const r = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        liveStatus = await r.json();
+        liveErr = '';
+      } catch (e) {
+        liveErr = 'status.json nahi mila (' + e.message + ')';
+      }
+      applyStatus();
+    }
+
+    // =========================================================================
+    // EVENTS & CLOCK
+    // =========================================================================
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentFilter = tab.dataset.filter;
+        renderAgents();
+        renderOffices();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      renderAgents();
+      renderOffices();
+    });
+
+    document.querySelectorAll('.room-card').forEach(card => {
+      card.addEventListener('click', () => openRoomModal(card.dataset.room));
+    });
+
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    const clockEl = document.getElementById('clockDisplay');
+    function updateClock() {
+      if (liveClockMode) {
+        const d = new Date();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        const ampm = d.getHours() >= 12 ? 'PM' : 'AM';
+        clockEl.textContent = `TIME-${mm}-${dd}, ${hh}:${min} ${ampm}`;
+      } else {
+        const up = liveStatus && liveStatus.updated ? new Date(liveStatus.updated) : null;
+        clockEl.textContent = up ? 'LAST RUN ' + up.toLocaleString('en-IN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'LAST RUN --';
+      }
+    }
+    clockEl.addEventListener('click', () => { liveClockMode = !liveClockMode; updateClock(); });
+
+    // =========================================================================
+    // INIT & ANIMATION LOOP
+    // =========================================================================
+    window.addEventListener('load', () => {
+      drawMascot();
+      applyStatus();
+      updateClock();
+      loadStatus();
+      setInterval(loadStatus, 15000);
+      setInterval(updateClock, 1000);
+      setInterval(() => {
+        tick++;
+        drawAllAnimatedCanvases();
+      }, 180);
+    });
+  </script>
+</body>
+</html>
