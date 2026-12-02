@@ -89,8 +89,8 @@
       "model": "stepfun-ai/step-5-preview"
     },
     "script": {
-      "provider": "openrouter",
-      "model": "meta-llama/llama-3.3-70b-instruct"
+      "provider": "nvidia",
+      "model": "mistralai/mistral-large-4-1t-a52b"
     },
     "factcheck": {
       "provider": "grok",
