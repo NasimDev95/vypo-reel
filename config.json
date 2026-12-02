@@ -93,8 +93,8 @@
       "model": "mistralai/mistral-large-4-1t-a52b"
     },
     "factcheck": {
-      "provider": "grok",
-      "model": "grok-4.3"
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
     },
     "caption": {
       "provider": "google",
