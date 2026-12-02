@@ -86,7 +86,7 @@
     },
     "strategy": {
       "provider": "nvidia",
-      "model": "meta/llama-3.1-70b-instruct"
+      "model": "stepfun-ai/step-5-preview"
     },
     "script": {
       "provider": "openrouter",
