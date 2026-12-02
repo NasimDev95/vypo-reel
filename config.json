@@ -105,7 +105,7 @@
       "model": "meta/llama-3.1-70b-instruct"
     },
     "lesson": {
-      "provider": "openai",
+      "provider": "nvidia",
       "model": "gpt-4o-mini"
     }
   }
