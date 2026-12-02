@@ -102,7 +102,7 @@
     },
     "reply": {
       "provider": "nvidia",
-      "model": "meta/llama-3.1-70b-instruct"
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     },
     "lesson": {
       "provider": "nvidia",
