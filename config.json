@@ -97,8 +97,8 @@
       "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
     },
     "caption": {
-      "provider": "google",
-      "model": "gemini-2.5-flash"
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-bolt-e4b"
     },
     "reply": {
       "provider": "nvidia",
