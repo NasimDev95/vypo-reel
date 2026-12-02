@@ -106,7 +106,7 @@
     },
     "lesson": {
       "provider": "nvidia",
-      "model": "gpt-4o-mini"
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   }
 }
