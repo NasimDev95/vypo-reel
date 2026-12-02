@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-01T10:09:18.151Z",
+  "updated": "2026-12-02T08:10:17.798Z",
   "run": {
-    "date": "2026-12-01",
-    "episode": "2026-12-01",
+    "date": "2026-12-02",
+    "episode": "2026-12-02",
     "topic": "(abhi topic nahi chuna)",
     "status": "idle"
   },
@@ -85,7 +85,7 @@
   "posted": [],
   "channels": {
     "youtube": false,
-    "instagram": false,
-    "telegram": false
+    "instagram": true,
+    "telegram": true
   }
 }
