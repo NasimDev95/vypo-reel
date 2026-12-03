@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T02:47:50.380Z",
+  "updated": "2026-12-03T10:31:15.312Z",
   "run": {
     "date": "2026-12-03",
     "episode": "2026-12-03",
@@ -84,7 +84,7 @@
   "log": [],
   "posted": [],
   "channels": {
-    "youtube": false,
+    "youtube": true,
     "instagram": true,
     "telegram": true
   }
