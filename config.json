@@ -86,7 +86,7 @@
     },
     "strategy": {
       "provider": "nvidia",
-      "model": "stepfun-ai/step-5-preview"
+      "model": "meta/llama-3.1-70b-instruct."
     },
     "script": {
       "provider": "nvidia",
