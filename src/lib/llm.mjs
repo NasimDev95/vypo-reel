@@ -8,13 +8,41 @@ function renderPrompt(template, vars) {
   return template.replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] ?? ""));
 }
 
-// Pull the first JSON object out of a model reply (models sometimes wrap it in prose or ```json fences).
+// Balanced top-level {...} blocks in a string (quotes and escapes respected).
+function topLevelObjects(s) {
+  const out = [];
+  let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === "{") { if (depth === 0) start = i; depth++; }
+    else if (ch === "}" && depth > 0) {
+      depth--;
+      if (depth === 0 && start >= 0) { out.push(s.slice(start, i + 1)); start = -1; }
+    }
+  }
+  return out;
+}
+
+// Pull the JSON object out of a model reply. Handles <think> blocks (reasoning models),
+// ```json fences, prose before/after, and replies with several {...} blocks: the last valid one wins
+// (reasoning models put the final answer at the end).
 export function extractJSON(text) {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const body = fenced ? fenced[1] : text;
-  const start = body.indexOf("{"), end = body.lastIndexOf("}");
-  if (start < 0 || end < 0) throw new Error("model did not return JSON: " + text.slice(0, 200));
-  return JSON.parse(body.slice(start, end + 1));
+  const raw = String(text ?? "");
+  const s = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/<think>[\s\S]*$/i, "");
+  const fenced = [...s.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]);
+  const objs = [];
+  for (const block of [...fenced, s]) objs.push(...topLevelObjects(block));
+  for (let i = objs.length - 1; i >= 0; i--) {
+    try { return JSON.parse(objs[i]); } catch { /* try an earlier block */ }
+  }
+  throw new Error("model did not return valid JSON: " + raw.slice(0, 200));
 }
 
 // task: key in config.models ("script", "factcheck", ...). Returns parsed JSON when expectJSON, else text.
